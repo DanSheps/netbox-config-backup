@@ -1,7 +1,7 @@
 import logging
 import os
 import uuid
-from typing import Dict, List
+from typing import Dict, List, Optional, Any
 
 from django.db import models
 from django.urls import reverse
@@ -56,8 +56,17 @@ class Backup(PrimaryModel):
         }
 
     def write_config(
-        self, configs, files=(FileTypeChoices.TYPE_RUNNING, FileTypeChoices.TYPE_STARTUP)
+        self, configs: Dict[str, str], files: tuple = (FileTypeChoices.TYPE_RUNNING, FileTypeChoices.TYPE_STARTUP)
     ) -> List[Dict[str, str]]:
+        """Write configuration files to the repository.
+
+        Args:
+            configs: Dictionary of configuration types and their content
+            files: Tuple of file types to write
+
+        Returns:
+            List of changed files with metadata
+        """
         stored_configs = self.get_config()
         changes = []
         for file in files:
@@ -71,25 +80,35 @@ class Backup(PrimaryModel):
 
         return changes
 
-    @classmethod
-    def commit(self, jobs=None, backups=None):
+    def commit(self, jobs: Optional[List[Any]] = None, backups: Optional[List[Any]] = None) -> Any:
+        """Commit backup changes to the repository.
+
+        Args:
+            jobs: List of BackupJob objects to extract backup names from
+            backups: List of backup objects or names
+
+        Returns:
+            The commit object from the repository
+        """
         if not backups and not jobs:
             raise Exception('No backups or jobs provided to commit')
         elif not backups and jobs:
-            backups = [str(job.backup) for job in jobs]
+            backups_to_commit = [str(job.backup) for job in jobs]
         else:
-            backups = [str(backup) for backup in backups]
+            backups_to_commit = [str(backup) for backup in backups] if backups else []
         commit = repository.commit(
-            f'Backup commit for backup jobs: {",".join(backups)} on {timezone.now()}',
+            f'Backup commit for backup jobs: {",".join(backups_to_commit)} on {timezone.now()}',
         )
         return commit
 
     @classmethod
-    def rebuild_bctc_full(cls):
+    def rebuild_bctc_full(cls) -> None:
+        """Rebuild the commit tree change cache for all backups."""
         for backup in cls.objects.all():
             backup.rebuild_bctc()
 
-    def rebuild_bctc(self):
+    def rebuild_bctc(self) -> None:
+        """Rebuild the commit tree change cache for this backup."""
         from netbox_config_backup.models.repository import BackupCommitTreeChange
 
         commits = self.update_commit_tree(depth=None)
@@ -105,7 +124,7 @@ class Backup(PrimaryModel):
             if oc.changes.count() == 0:
                 oc.delete()
 
-    def update_commit_tree(self, commit=None, depth=1):
+    def update_commit_tree(self, commit: Optional[str] = None, depth: Optional[int] = 1) -> List[Any]:
         from netbox_config_backup.models.repository import (
             BackupCommit,
             BackupObject,
@@ -186,5 +205,10 @@ class Backup(PrimaryModel):
         return commits
 
     @classmethod
-    def get_repository_dir(cls):
+    def get_repository_dir(cls) -> str:
+        """Get the repository directory path.
+
+        Returns:
+            The path to the git repository directory
+        """
         return GitBackup.get_repository_dir()

@@ -49,6 +49,8 @@ logger = logging.getLogger("netbox_config_backup")
 
 @register_model_view(BackupJob, name='list', path='', detail=False)
 class BackupJobListView(ObjectListView):
+    """List view for backup jobs with filtering and table display."""
+
     queryset = BackupJob.objects.all()
 
     filterset = BackupJobFilterSet
@@ -59,6 +61,8 @@ class BackupJobListView(ObjectListView):
 
 @register_model_view(BackupJob)
 class BackupJobView(ObjectView):
+    """Detail view for a single backup job."""
+
     queryset = BackupJob.objects.all()
     template_name = 'netbox_config_backup/backupjob.html'
     actions = ()
@@ -66,11 +70,15 @@ class BackupJobView(ObjectView):
 
 @register_model_view(BackupJob, 'delete')
 class BackupJobDeleteView(ObjectDeleteView):
+    """Delete view for backup jobs."""
+
     queryset = BackupJob.objects.all()
 
 
 @register_model_view(Backup, name='list', path='', detail=False)
 class BackupListView(ObjectListView):
+    """List view for device backups with filtering and table display."""
+
     queryset = Backup.objects.filter(device__isnull=False).default_annotate()
 
     filterset = BackupFilterSet
@@ -81,6 +89,8 @@ class BackupListView(ObjectListView):
 
 @register_model_view(Backup, name='unassigned_list', path='unassigned', detail=False)
 class UnassignedBackupListView(ObjectListView):
+    """List view for unassigned (IP address only) backups."""
+
     queryset = Backup.objects.filter(device__isnull=True).default_annotate()
 
     filterset = BackupFilterSet
@@ -91,6 +101,8 @@ class UnassignedBackupListView(ObjectListView):
 
 @register_model_view(Backup)
 class BackupView(ObjectView):
+    """Detail view for a single backup configuration."""
+
     queryset = Backup.objects.all().default_annotate()
     template_name = 'netbox_config_backup/backup.html'
     actions = ObjectView.actions + (RunBackupsNowAction,)
@@ -148,12 +160,16 @@ class BackupBackupsView(ObjectChildrenView):
 @register_model_view(Backup, 'add', detail=False)
 @register_model_view(Backup, 'edit')
 class BackupEditView(ObjectEditView):
+    """Edit view for creating and updating backup configurations."""
+
     queryset = Backup.objects.all()
     form = BackupForm
 
 
 @register_model_view(Backup, 'delete')
 class BackupDeleteView(ObjectDeleteView):
+    """Delete view for backup configurations."""
+
     queryset = Backup.objects.all()
 
     def get_return_url(self, request, obj=None):
@@ -218,6 +234,8 @@ class BackupNowView(BaseMultiObjectView):
 
 @register_model_view(Backup, name='bulk_edit', path='edit', detail=False)
 class BackupBulkEditView(BulkEditView):
+    """Bulk edit view for multiple backup configurations."""
+
     queryset = Backup.objects.all()
     form = BackupBulkEditForm
     filterset = BackupFilterSet
@@ -226,6 +244,8 @@ class BackupBulkEditView(BulkEditView):
 
 @register_model_view(Backup, name='bulk_delete', path='delete', detail=False)
 class BackupBulkDeleteView(BulkDeleteView):
+    """Bulk delete view for multiple backup configurations."""
+
     queryset = Backup.objects.all()
     filterset = BackupFilterSet
     table = BackupTable
@@ -233,6 +253,8 @@ class BackupBulkDeleteView(BulkDeleteView):
 
 @register_model_view(Backup, name='config', path='config/<int:current>')
 class ConfigView(ObjectView):
+    """View for displaying backed up device configuration with history."""
+
     queryset = Backup.objects.all()
     template_name = 'netbox_config_backup/config.html'
     tab = ViewTab(
@@ -274,6 +296,8 @@ class ConfigView(ObjectView):
 
 @register_model_view(Backup, name='compliance', path='compliance/<int:current>')
 class ComplianceView(ObjectView):
+    """View for displaying device configuration compliance by comparing intended vs actual."""
+
     queryset = Backup.objects.all()
     template_name = 'netbox_config_backup/compliance.html'
     tab = ViewTab(
@@ -350,6 +374,8 @@ class ComplianceView(ObjectView):
 
 @register_model_view(Backup, name='diff', path='diff/<int:current>/<int:previous>')
 class DiffView(ObjectView):
+    """View for comparing differences between backup configurations across time."""
+
     queryset = Backup.objects.all()
     template_name = 'netbox_config_backup/diff.html'
     tab = ViewTab(
