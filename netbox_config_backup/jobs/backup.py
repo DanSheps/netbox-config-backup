@@ -8,6 +8,7 @@ from datetime import timedelta, datetime
 from time import sleep
 
 from django import db
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from core.choices import JobStatusChoices, JobIntervalChoices
@@ -62,7 +63,12 @@ class BackupRunner(JobRunner):
             job.status = status
             job.data = job.data or {}
             job.data.update({'error': message})
-            job.full_clean()
+            try:
+                job.full_clean()
+            except ValidationError as e:
+                logger.error(f'Validation error for job {job}: {e}')
+                job.data = {}
+                job.full_clean()
         return BackupJob.objects.bulk_update(jobs, ['status', 'data'])
 
     @classmethod
@@ -366,17 +372,17 @@ class BackupRunner(JobRunner):
             )
 
             job_start = timezone.now()
-            #
-            # TODO: run calls Backup.commit(jobs) unconditionally, even though Backup.commit raises when given an
-            # empty job list. When no jobs are scheduled or selected by a backup filter, a normal no-work run is
-            # recorded as a failure.
-            # https://app.qodo.ai/findings/8128bc13-d7e8-408b-808f-dc95dfc6f604
-            #
-            # Perform the commit
-            commit = Backup.commit(jobs)
+
+            try:
+                commit = Backup.commit(jobs)
+            except Exception as e:
+                self.logger.error(f'Error committing configs: {e}')
+                self.logger.debug(f'\t{traceback.format_exc()}')
+                commit = None
+
             job_end = timezone.now()
             self.logger.info(
-                f'Commit configs ({commit if commit else '' }). Time taken: {(job_end - job_start).total_seconds()} seconds. '
+                f'Commit configs ({commit if commit else "" }). Time taken: {(job_end - job_start).total_seconds()} seconds. '
                 f'Total elapsed: {(job_end - started).total_seconds()} seconds.'
             )
 

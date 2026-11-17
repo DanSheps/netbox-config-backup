@@ -80,7 +80,8 @@ class Backup(PrimaryModel):
 
         return changes
 
-    def commit(self, jobs: Optional[List[Any]] = None, backups: Optional[List[Any]] = None) -> Any:
+    @staticmethod
+    def commit(jobs: Optional[List[Any]] = None, backups: Optional[List[Any]] = None) -> Any:
         """Commit backup changes to the repository.
 
         Args:
@@ -90,8 +91,21 @@ class Backup(PrimaryModel):
         Returns:
             The commit object from the repository
         """
+        status = repository.status()
+        if len(status.unstaged) > 0:
+            if backups is None:
+                backups = []
+            uuids = []
+            files = [file.decode('ascii') for file in status.unstaged]
+            for file in files:
+                uuids.append(file.split('.')[0])
+                repository.add(file)
+            backups.extend(list(Backup.objects.filter(uuid__in=uuids).distinct()))
+
         if not backups and not jobs:
             raise Exception('No backups or jobs provided to commit')
+        elif backups and jobs:
+            backups_to_commit = [str(job.backup) for job in jobs] + [str(backup) for backup in backups]
         elif not backups and jobs:
             backups_to_commit = [str(job.backup) for job in jobs]
         else:
